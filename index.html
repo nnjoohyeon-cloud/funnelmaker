@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>와디즈 펀딩 퍼널 메이커</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <style>
+    :root {
+      --orange: #FF5A2D;
+      --orange-bg: #FFF0EB;
+      --bg: #F4F5F7;
+      --border: #E2E4E8;
+      --text: #222222;
+      --muted: #777777;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, sans-serif;
+      letter-spacing: -0.03em;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, var(--orange) 0%, #FF8C00 100%);
+      color: #fff; padding: 18px 40px;
+      display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 2px 12px rgba(255,90,45,.25);
+    }
+    .header-logo { font-size: 22px; font-weight: 900; }
+    .header-sub  { font-size: 13px; opacity: .85; }
+
+    /* ── TABS ── */
+    .tab-nav { display: flex; background: #fff; border-bottom: 1.5px solid var(--border); padding: 0 40px; }
+    .tab-btn {
+      padding: 16px 28px; border: none; background: none;
+      font-family: 'Pretendard', sans-serif; letter-spacing: -0.03em;
+      font-size: 15px; font-weight: 500;
+      color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent;
+      transition: all .2s;
+    }
+    .tab-btn.active { color: var(--orange); border-bottom-color: var(--orange); font-weight: 700; }
+
+    /* ── LAYOUT ── */
+    .tab-pane { display: none; padding: 32px 40px; max-width: 1100px; margin: 0 auto; }
+    .tab-pane.active { display: block; }
+
+    /* ── CARDS ── */
+    .card { background: #fff; border-radius: 14px; padding: 28px 30px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .card-title { font-size: 17px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .badge { background: var(--orange); color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+    .badge-blue { background: #3B82F6; }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 7px; }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%; padding: 11px 14px;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 15px; font-family: 'Pretendard', sans-serif;
+      letter-spacing: -0.03em; color: var(--text);
+      background: #fff; transition: border-color .2s;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, textarea:focus { outline: none; border-color: var(--orange); }
+    textarea { resize: vertical; min-height: 72px; }
+
+    /* ── TWO COL ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } .tab-pane { padding: 20px 16px; } .tab-nav { padding: 0 16px; } }
+
+    /* ── EMOJI PICKER ── */
+    .emoji-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .emoji-btn {
+      width: 38px; height: 38px; border: 2px solid var(--border); border-radius: 7px;
+      font-size: 19px; cursor: pointer; background: #fff;
+      display: flex; align-items: center; justify-content: center; transition: all .15s;
+    }
+    .emoji-btn:hover { border-color: var(--orange); background: var(--orange-bg); }
+    .emoji-btn.sel { border-color: var(--orange); background: var(--orange-bg); box-shadow: 0 0 0 2px rgba(255,90,45,.15); }
+    .emoji-btn.none-btn { font-size: 12px; width: auto; padding: 0 10px; color: var(--muted); font-family: 'Pretendard', sans-serif; }
+    .emoji-pos-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .emoji-pos-row span { font-size: 12px; color: var(--muted); }
+
+    /* ── THEME PICKER ── */
+    .theme-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .theme-swatch {
+      width: 34px; height: 34px; border-radius: 8px; cursor: pointer;
+      border: 3px solid transparent; transition: all .15s;
+      box-shadow: 0 1px 4px rgba(0,0,0,.18); flex-shrink: 0;
+    }
+    .theme-swatch:hover, .theme-swatch.sel { transform: scale(1.2); border-color: #333; }
+    .theme-custom-wrap { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
+    .theme-custom-wrap label { font-size: 12px; color: var(--muted); margin: 0; }
+    input[type="color"] {
+      width: 34px; height: 34px; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 2px; cursor: pointer; background: #fff;
+    }
+
+    /* ── TEXT COLOR CHIPS ── */
+    .color-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .color-chip {
+      padding: 7px 16px; border: 2px solid var(--border); border-radius: 7px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: 'Pretendard', sans-serif; letter-spacing: -0.03em;
+      transition: all .15s; background: #fff; color: var(--text);
+    }
+    .color-chip:hover { border-color: var(--orange); }
+    .color-chip.sel { border-color: var(--orange); background: var(--orange-bg); color: var(--orange); }
+
+    /* ── SIZE INPUTS ── */
+    .size-presets { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preset-chip {
+      padding: 6px 13px; border: 1.5px solid var(--border); border-radius: 6px;
+      font-size: 12px; font-weight: 600; cursor: pointer; background: #fff;
+      font-family: 'Pretendard', sans-serif; letter-spacing: -0.03em;
+      color: var(--muted); transition: all .15s;
+    }
+    .preset-chip:hover { border-color: var(--orange); color: var(--orange); }
+    .preset-chip.sel { border-color: var(--orange); background: var(--orange-bg); color: var(--orange); }
+    .size-inputs { display: flex; align-items: center; gap: 8px; }
+    .size-inputs input { width: 90px; text-align: center; }
+    .size-sep { font-size: 18px; color: var(--muted); font-weight: 300; }
+
+    /* ── CANVAS PREVIEW ── */
+    .canvas-wrap { border: 2px dashed var(--border); border-radius: 10px; padding: 14px; background: #FAFAFA; text-align: center; }
+    .canvas-wrap canvas { max-width: 100%; border-radius: 6px; box-shadow: 0 3px 12px rgba(0,0,0,.12); display: block; margin: 0 auto; }
+    .canvas-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+    /* ── FONT SIZE SLIDER ── */
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--orange); }
+    .slider-val { font-size: 13px; font-weight: 700; color: var(--orange); min-width: 36px; }
+
+    /* ── STEP ITEMS ── */
+    .step-item { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--orange); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .step-item input { flex: 1; }
+
+    /* ── BENEFIT ITEMS ── */
+    .benefit-item { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .benefit-num {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--orange-bg); color: var(--orange);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; flex-shrink: 0;
+    }
+    .benefit-item input { flex: 1; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      padding: 11px 22px; border-radius: 8px; font-size: 14px; font-weight: 700;
+      cursor: pointer; border: none; font-family: 'Pretendard', sans-serif;
+      letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: 7px; transition: all .2s;
+    }
+    .btn-primary { background: var(--orange); color: #fff; }
+    .btn-primary:hover { background: #E04A20; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,90,45,.3); }
+    .btn-secondary { background: #fff; color: var(--orange); border: 2px solid var(--orange); }
+    .btn-secondary:hover { background: var(--orange-bg); }
+    .btn-ghost { background: #F0F0F2; color: var(--text); }
+    .btn-ghost:hover { background: #E4E4E8; }
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+    /* ── COPY BOX ── */
+    .copy-box {
+      background: #F8F9FA; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 16px 18px; font-size: 14px; line-height: 1.9;
+      white-space: pre-wrap; display: none; margin-top: 14px;
+    }
+
+    /* ── TAB 2: TEMPLATE ── */
+    .tpl-outer { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); overflow: hidden; }
+    .tpl-toolbar { background: #F8F9FA; border-bottom: 1.5px solid var(--border); padding: 14px 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tpl-body { padding: 32px 36px; }
+    .tpl-section { margin-bottom: 20px; }
+    .tpl-section h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+    .editable-area {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 14px; font-size: 15px; font-family: 'Pretendard', sans-serif;
+      letter-spacing: -0.03em; line-height: 1.8; resize: vertical; min-height: 80px;
+    }
+    .editable-area:focus { outline: none; border-color: var(--orange); }
+    .benefit-list-wrap { border: 1.5px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .benefit-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .benefit-row:last-child { margin-bottom: 0; }
+    .benefit-label { font-weight: 700; font-size: 14px; min-width: 70px; }
+    .benefit-row input { flex: 1; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 6px; font-size: 14px; font-family: 'Pretendard', sans-serif; letter-spacing: -0.03em; }
+    .benefit-row input:focus { outline: none; border-color: var(--orange); }
+    .step-list-wrap { border: 1.5px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .link-input-wrap { position: relative; }
+    .link-input-wrap input { padding-right: 48px; }
+    .link-copy-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; }
+    .output-preview {
+      background: #FAFBFC; border: 1.5px dashed var(--border); border-radius: 10px;
+      padding: 24px 28px; font-size: 15px; line-height: 1.9; white-space: pre-wrap;
+      display: none; margin-top: 16px;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; background: #222; color: #fff;
+      padding: 12px 20px; border-radius: 8px; font-size: 14px;
+      opacity: 0; transform: translateY(8px); transition: all .25s;
+      pointer-events: none; z-index: 9999; font-family: 'Pretendard', sans-serif; letter-spacing: -0.03em;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .info { background: #EFF6FF; border-left: 4px solid #3B82F6; padding: 11px 14px; border-radius: 4px; font-size: 13px; color: #1D4ED8; margin-bottom: 16px; }
+    hr.sep { border: none; border-top: 1.5px solid var(--border); margin: 20px 0; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <div class="header-logo">와디즈 퍼널 메이커</div>
+    <div class="header-sub">클래스·출판 펀딩 전환율 UP 도구 | 이미지 제작 + 공지글 템플릿</div>
+    <div style="margin-left:auto; font-size:13px; opacity:.75; font-weight:500;">© 강주현 PD</div>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('image')">🖼️ 이미지 제작</button>
+  <button class="tab-btn" onclick="switchTab('template')">📝 새소식 공지글 템플릿</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     TAB 1: IMAGE MAKER
+══════════════════════════════════════════════ -->
+<div id="pane-image" class="tab-pane active">
+
+  <!-- ① 메인 카피 배너 -->
+  <div class="card">
+    <div class="card-title">① 메인 카피 배너 <span class="badge">JPG 다운로드</span></div>
+    <div class="two-col">
+      <div>
+        <div class="form-group">
+          <label>메인 카피 텍스트</label>
+          <textarea id="main-copy-text" rows="3" placeholder="예) 오픈 알림신청하고 무료 가이드북 받으세요!" oninput="debouncedRenderMain()">오픈 알림신청하고 가이드북 무료로 받으세요!</textarea>
+        </div>
+        <div class="form-group">
+          <label>이모지</label>
+          <div class="emoji-grid" id="main-emoji-grid"></div>
+          <div class="emoji-pos-row">
+            <span>위치</span>
+            <button class="preset-chip sel" id="main-ep-above" onclick="setEmojiPos('main','above',this)">텍스트 위</button>
+            <button class="preset-chip" id="main-ep-before" onclick="setEmojiPos('main','before',this)">텍스트 앞</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>글씨 크기</label>
+          <div class="slider-row">
+            <input type="range" id="main-font-size" min="24" max="100" value="52" oninput="updateFontLabel('main')">
+            <span class="slider-val" id="main-font-label">52px</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>자간 &nbsp;<span class="slider-val" id="main-ls-label" style="font-size:12px;">-3%</span></label>
+          <div class="slider-row">
+            <input type="range" id="main-ls" min="-15" max="15" value="-3" oninput="updateLS('main')">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>행간 &nbsp;<span class="slider-val" id="main-lh-label" style="font-size:12px;">1.5</span></label>
+          <div class="slider-row">
+            <input type="range" id="main-lh" min="100" max="250" value="150" oninput="updateLH('main')">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>글씨 색상</label>
+          <div class="color-chips">
+            <div class="color-chip sel" id="main-tc-white" style="background:#222;color:#fff;border-color:#222;" onclick="setTextColor('main','#FFFFFF',this)">흰색</div>
+            <div class="color-chip" id="main-tc-dark" onclick="setTextColor('main','#222222',this)">검정</div>
+            <div class="color-chip" id="main-tc-orange" style="color:var(--orange);" onclick="setTextColor('main','#FF5A2D',this)">오렌지</div>
+            <div class="color-chip" id="main-tc-custom" onclick="document.getElementById('main-tc-picker').click()">
+              커스텀 <span id="main-tc-dot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:1px solid #ccc;vertical-align:middle;margin-left:4px;"></span>
+            </div>
+            <input type="color" id="main-tc-picker" value="#ffffff" style="display:none;" oninput="setCustomTextColor('main',this.value)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>배경색</label>
+          <div class="theme-row" id="main-theme-grid"></div>
+          <div class="theme-custom-wrap" style="margin-top:10px;">
+            <label style="font-size:12px;color:var(--muted);margin:0;">커스텀 단색</label>
+            <input type="color" id="main-bg-custom" value="#FF5A2D" oninput="setCustomBg('main',this.value)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>박스 크기</label>
+          <div class="size-presets" id="main-presets"></div>
+          <div class="size-inputs">
+            <input type="number" id="main-w" value="1200" min="100" max="4000" step="10" oninput="debouncedRenderMain()">
+            <span class="size-sep">×</span>
+            <input type="number" id="main-h" value="480" min="100" max="4000" step="10" oninput="debouncedRenderMain()">
+            <span style="font-size:13px;color:var(--muted);">px</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="downloadCanvas('main-canvas','와디즈_메인배너')">⬇️ JPG 다운로드</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas-label">미리보기 (실제 해상도로 저장됩니다)</div>
+        <canvas id="main-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 서브 카피 -->
+  <div class="card">
+    <div class="card-title">② 서브 카피 <span class="badge">JPG 다운로드</span></div>
+    <div class="two-col">
+      <div>
+        <div class="form-group">
+          <label>서브 카피 텍스트</label>
+          <textarea id="sub-copy-text" rows="3" placeholder="예) 오직 알림신청 예약자분들에게만 드리는 특별한 혜택" oninput="debouncedRenderSub()">오직 알림신청 예약자분들에게만 드리는 특별한 혜택과 시크릿 단톡방 초대권</textarea>
+        </div>
+        <div class="form-group">
+          <label>이모지</label>
+          <div class="emoji-grid" id="sub-emoji-grid"></div>
+          <div class="emoji-pos-row">
+            <span>위치</span>
+            <button class="preset-chip sel" id="sub-ep-above" onclick="setEmojiPos('sub','above',this)">텍스트 위</button>
+            <button class="preset-chip" id="sub-ep-before" onclick="setEmojiPos('sub','before',this)">텍스트 앞</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>글씨 크기</label>
+          <div class="slider-row">
+            <input type="range" id="sub-font-size" min="18" max="72" value="32" oninput="updateFontLabel('sub')">
+            <span class="slider-val" id="sub-font-label">32px</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>자간 &nbsp;<span class="slider-val" id="sub-ls-label" style="font-size:12px;">-3%</span></label>
+          <div class="slider-row">
+            <input type="range" id="sub-ls" min="-15" max="15" value="-3" oninput="updateLS('sub')">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>행간 &nbsp;<span class="slider-val" id="sub-lh-label" style="font-size:12px;">1.5</span></label>
+          <div class="slider-row">
+            <input type="range" id="sub-lh" min="100" max="250" value="150" oninput="updateLH('sub')">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>글씨 색상</label>
+          <div class="color-chips">
+            <div class="color-chip sel" id="sub-tc-white" style="background:#222;color:#fff;border-color:#222;" onclick="setTextColor('sub','#FFFFFF',this)">흰색</div>
+            <div class="color-chip" id="sub-tc-dark" onclick="setTextColor('sub','#222222',this)">검정</div>
+            <div class="color-chip" id="sub-tc-orange" style="color:var(--orange);" onclick="setTextColor('sub','#FF5A2D',this)">오렌지</div>
+            <div class="color-chip" id="sub-tc-custom" onclick="document.getElementById('sub-tc-picker').click()">
+              커스텀 <span id="sub-tc-dot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:1px solid #ccc;vertical-align:middle;margin-left:4px;"></span>
+            </div>
+            <input type="color" id="sub-tc-picker" value="#ffffff" style="display:none;" oninput="setCustomTextColor('sub',this.value)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>배경색</label>
+          <div class="theme-row" id="sub-theme-grid"></div>
+          <div class="theme-custom-wrap" style="margin-top:10px;">
+            <label style="font-size:12px;color:var(--muted);margin:0;">커스텀 단색</label>
+            <input type="color" id="sub-bg-custom" value="#FF6B6B" oninput="setCustomBg('sub',this.value)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>박스 크기</label>
+          <div class="size-presets" id="sub-presets"></div>
+          <div class="size-inputs">
+            <input type="number" id="sub-w" value="1200" min="100" max="4000" step="10" oninput="debouncedRenderSub()">
+            <span class="size-sep">×</span>
+            <input type="number" id="sub-h" value="280" min="100" max="4000" step="10" oninput="debouncedRenderSub()">
+            <span style="font-size:13px;color:var(--muted);">px</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="downloadCanvas('sub-canvas','와디즈_서브카피')">⬇️ JPG 다운로드</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <div class="canvas-label">미리보기</div>
+        <canvas id="sub-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 3단계 스텝 -->
+  <div class="card">
+    <div class="card-title">③ 3단계 스텝 <span class="badge badge-blue">텍스트 복사</span></div>
+    <div class="info">와디즈 상세페이지 또는 새소식 글에 삽입할 스텝 텍스트를 작성하세요.</div>
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <input type="text" id="step1" value="우측 상단 '알림신청' 버튼 클릭" placeholder="Step 1 내용">
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <input type="text" id="step2" value="아래 '새소식' 링크에서 구글폼 작성" placeholder="Step 2 내용">
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <input type="text" id="step3" value="단톡방 입장 후 펀딩 대기" placeholder="Step 3 내용">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="copySteps()">📋 텍스트 복사</button>
+      <button class="btn btn-ghost" onclick="togglePreview('step-preview', getStepText)">👁 미리보기</button>
+    </div>
+    <div class="copy-box" id="step-preview"></div>
+  </div>
+
+  <!-- ④ 핵심 혜택 -->
+  <div class="card">
+    <div class="card-title">④ 핵심 혜택 <span class="badge badge-blue">텍스트 복사</span></div>
+    <div class="benefit-item">
+      <div class="benefit-num">①</div>
+      <input type="text" id="b1" value="얼리버드 최저가 알림" placeholder="혜택 ① 내용">
+    </div>
+    <div class="benefit-item">
+      <div class="benefit-num">②</div>
+      <input type="text" id="b2" value="미공개 부록 PDF" placeholder="혜택 ② 내용">
+    </div>
+    <div class="benefit-item">
+      <div class="benefit-num">③</div>
+      <input type="text" id="b3" value="저자 직문직답 기회" placeholder="혜택 ③ 내용">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="copyBenefits()">📋 텍스트 복사</button>
+      <button class="btn btn-ghost" onclick="togglePreview('benefit-preview', getBenefitText)">👁 미리보기</button>
+    </div>
+    <div class="copy-box" id="benefit-preview"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 2: NOTICE TEMPLATE
+══════════════════════════════════════════════ -->
+<div id="pane-template" class="tab-pane">
+  <div class="info" style="margin-bottom:20px;">아래 항목들을 채워 넣으면 자동으로 공지글 초안이 완성됩니다. '전체 복사' 버튼으로 와디즈 새소식 에디터에 바로 붙여넣기 하세요.</div>
+
+  <div class="tpl-outer">
+    <div class="tpl-toolbar">
+      <button class="btn btn-primary" onclick="generateNotice()">✨ 공지글 생성</button>
+      <button class="btn btn-secondary" onclick="copyNotice()">📋 전체 복사</button>
+      <button class="btn btn-ghost" onclick="resetNotice()">↩ 초기화</button>
+    </div>
+    <div class="tpl-body">
+      <div class="tpl-section">
+        <h3>📌 공지글 제목</h3>
+        <input class="editable-area" type="text" id="tpl-title" value="[이벤트] 오픈예정 알림신청만 해도 OOO를 드립니다">
+      </div>
+      <div class="tpl-section">
+        <h3>👋 인사 & 소개</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="flex:1;min-width:180px;">
+            <label>메이커 이름/팀명</label>
+            <input type="text" id="tpl-maker" placeholder="예) 김와디즈 / 북클럽팀">
+          </div>
+          <div style="flex:1;min-width:180px;">
+            <label>프로젝트명 (클래스/책 제목)</label>
+            <input type="text" id="tpl-project" placeholder="예) 글쓰기 첫걸음 클래스">
+          </div>
+        </div>
+        <textarea class="editable-area" id="tpl-intro" rows="3">본 펀딩이 시작되기 전, 저희 프로젝트를 응원해주시는 분들을 위해 알림신청 이벤트를 준비했습니다.</textarea>
+      </div>
+      <div class="tpl-section">
+        <h3>🎁 참여 혜택</h3>
+        <div class="benefit-list-wrap">
+          <div class="benefit-row">
+            <span class="benefit-label">선물 A</span>
+            <input type="text" id="tpl-gift-a" placeholder="예) 독서 습관 체크리스트 PDF">
+            <input type="text" id="tpl-gift-a-desc" placeholder="설명 (선택)" style="max-width:220px;">
+          </div>
+          <div class="benefit-row">
+            <span class="benefit-label">선물 B</span>
+            <input type="text" id="tpl-gift-b" placeholder="예) 저자 추천 도서 리스트">
+            <input type="text" id="tpl-gift-b-desc" placeholder="설명 (선택)" style="max-width:220px;">
+          </div>
+          <div class="benefit-row">
+            <span class="benefit-label">커뮤니티</span>
+            <input type="text" id="tpl-community" value="저자와 직접 소통하는 '시크릿 오픈채팅방' 초대권 + 웨비나 참여권">
+          </div>
+        </div>
+      </div>
+      <div class="tpl-section">
+        <h3>📋 참여 방법</h3>
+        <div class="step-list-wrap">
+          <div class="step-item" style="margin-bottom:10px;">
+            <div class="step-num">1</div>
+            <input type="text" id="tpl-step1" value="현재 페이지 상단의 [알림신청] 버튼을 누른다.">
+          </div>
+          <div class="step-item" style="margin-bottom:10px;">
+            <div class="step-num">2</div>
+            <input type="text" id="tpl-step2" value="아래 [구글폼 링크]를 클릭해 정보를 입력한다.">
+          </div>
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <input type="text" id="tpl-step3" value="폼 제출 완료 후 나오는 [오픈채팅방 주소]로 입장한다.">
+          </div>
+        </div>
+      </div>
+      <div class="tpl-section">
+        <h3>🔗 구글폼 링크</h3>
+        <div class="link-input-wrap">
+          <input type="text" id="tpl-gform" placeholder="구글폼 URL을 붙여넣으세요 (예: https://forms.gle/xxxx)">
+          <button class="link-copy-btn" onclick="copyField('tpl-gform')" title="링크 복사">📋</button>
+        </div>
+      </div>
+      <div class="tpl-section">
+        <h3>✉️ 마무리 멘트 (선택)</h3>
+        <textarea class="editable-area" id="tpl-closing" rows="2">많은 관심과 응원 부탁드립니다 ✨</textarea>
+      </div>
+      <hr class="sep">
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button class="btn btn-primary" onclick="generateNotice()">✨ 공지글 생성</button>
+        <button class="btn btn-secondary" onclick="copyNotice()">📋 전체 복사</button>
+      </div>
+      <div class="output-preview" id="notice-output"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer style="text-align:center; padding:24px 0 32px; font-size:13px; color:#AAAAAA; font-family:'Pretendard',sans-serif; letter-spacing:-0.03em;">
+  © 강주현 PD · 와디즈 퍼널 메이커 · All rights reserved.
+</footer>
+
+<script>
+/* ═══════════════════════
+   STATE
+═══════════════════════ */
+const state = {
+  main: { theme: 'wadiz', customBg: null, textColor: '#FFFFFF', emoji: '', emojiPos: 'above', letterSpacing: -3, lineHeight: 150 },
+  sub:  { theme: 'coral', customBg: null, textColor: '#FFFFFF', emoji: '', emojiPos: 'above', letterSpacing: -3, lineHeight: 150 },
+};
+
+const EMOJIS = ['🔔','📚','📖','📄','📝','✏️','🎁','🎉','🌟','⭐','🏆','💡','🔖','📌','🎯','💎','🚀','✨','🙌','👉','💬','❤️','🔥','👏'];
+
+const THEMES = {
+  wadiz:    { label:'와디즈',  g:['#FF5A2D','#FF8C00'] },
+  coral:    { label:'코랄',    g:['#FF6B6B','#FF8E53'] },
+  navy:     { label:'네이비',  g:['#1A237E','#3949AB'] },
+  dark:     { label:'다크',    g:['#1A1A1A','#3D3D3D'] },
+  mint:     { label:'민트',    g:['#00897B','#4DB6AC'] },
+  purple:   { label:'퍼플',    g:['#7B1FA2','#BA68C8'] },
+  deepblue: { label:'딥블루',  g:['#0D47A1','#1976D2'] },
+  green:    { label:'그린',    g:['#1B5E20','#388E3C'] },
+  white:    { label:'화이트',  g:['#FFFFFF','#F0F0F0'] },
+  cream:    { label:'크림',    g:['#FFF8E7','#FFE082'] },
+};
+
+const SIZE_PRESETS = {
+  main: [
+    { label:'1200×480', w:1200, h:480 },
+    { label:'1200×600', w:1200, h:600 },
+    { label:'800×800',  w:800,  h:800 },
+    { label:'750×400',  w:750,  h:400 },
+  ],
+  sub: [
+    { label:'1200×280', w:1200, h:280 },
+    { label:'1200×350', w:1200, h:350 },
+    { label:'800×400',  w:800,  h:400 },
+    { label:'800×800',  w:800,  h:800 },
+  ],
+};
+
+/* ═══════════════════════
+   DEBOUNCE
+═══════════════════════ */
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+const debouncedRenderMain = debounce(renderMainBanner, 80);
+const debouncedRenderSub  = debounce(renderSubBanner, 80);
+
+/* ═══════════════════════
+   INIT
+═══════════════════════ */
+window.addEventListener('DOMContentLoaded', async () => {
+  buildThemeGrids();
+  buildPresetChips();
+  buildEmojiGrids();
+  await document.fonts.ready;
+  renderMainBanner();
+  renderSubBanner();
+});
+
+function buildEmojiGrids() {
+  ['main','sub'].forEach(id => {
+    const grid = document.getElementById(`${id}-emoji-grid`);
+    grid.innerHTML = '';
+    const none = document.createElement('div');
+    none.className = 'emoji-btn none-btn sel';
+    none.textContent = '없음';
+    none.onclick = () => selectEmoji(id, '', none);
+    grid.appendChild(none);
+    EMOJIS.forEach(e => {
+      const btn = document.createElement('div');
+      btn.className = 'emoji-btn';
+      btn.textContent = e;
+      btn.onclick = () => selectEmoji(id, e, btn);
+      grid.appendChild(btn);
+    });
+  });
+}
+
+function selectEmoji(id, emoji, btn) {
+  state[id].emoji = emoji;
+  document.getElementById(`${id}-emoji-grid`).querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function setEmojiPos(id, pos, btn) {
+  state[id].emojiPos = pos;
+  [`${id}-ep-above`, `${id}-ep-before`].forEach(k => document.getElementById(k).classList.remove('sel'));
+  btn.classList.add('sel');
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function buildThemeGrids() {
+  ['main','sub'].forEach(id => {
+    const grid = document.getElementById(`${id}-theme-grid`);
+    grid.innerHTML = '';
+    Object.entries(THEMES).forEach(([key, theme]) => {
+      const sw = document.createElement('div');
+      sw.className = 'theme-swatch' + (state[id].theme === key ? ' sel' : '');
+      sw.title = theme.label;
+      sw.style.background = `linear-gradient(135deg, ${theme.g[0]}, ${theme.g[1]})`;
+      sw.onclick = () => selectTheme(id, key, sw);
+      grid.appendChild(sw);
+    });
+  });
+}
+
+function buildPresetChips() {
+  ['main','sub'].forEach(id => {
+    const wrap = document.getElementById(`${id}-presets`);
+    SIZE_PRESETS[id].forEach((p, i) => {
+      const chip = document.createElement('button');
+      chip.className = 'preset-chip' + (i === 0 ? ' sel' : '');
+      chip.textContent = p.label;
+      chip.onclick = () => applyPreset(id, p.w, p.h, chip);
+      wrap.appendChild(chip);
+    });
+  });
+}
+
+/* ═══════════════════════
+   TAB
+═══════════════════════ */
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (name==='image'&&i===0)||(name==='template'&&i===1));
+  });
+  document.getElementById('pane-image').classList.toggle('active', name==='image');
+  document.getElementById('pane-template').classList.toggle('active', name==='template');
+}
+
+/* ═══════════════════════
+   THEME & COLOR
+═══════════════════════ */
+function selectTheme(id, key, sw) {
+  state[id].theme = key;
+  state[id].customBg = null;
+  document.getElementById(`${id}-theme-grid`).querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('sel'));
+  sw.classList.add('sel');
+  if (key === 'white' || key === 'cream') {
+    setTextColor(id, '#222222', document.getElementById(`${id}-tc-dark`));
+  } else {
+    setTextColor(id, '#FFFFFF', document.getElementById(`${id}-tc-white`));
+  }
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function setCustomBg(id, color) {
+  state[id].customBg = color;
+  document.getElementById(`${id}-theme-grid`).querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('sel'));
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function setTextColor(id, color, btn) {
+  state[id].textColor = color;
+  [`${id}-tc-white`,`${id}-tc-dark`,`${id}-tc-orange`,`${id}-tc-custom`].forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.classList.remove('sel');
+  });
+  if (btn) btn.classList.add('sel');
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function setCustomTextColor(id, color) {
+  state[id].textColor = color;
+  [`${id}-tc-white`,`${id}-tc-dark`,`${id}-tc-orange`].forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.classList.remove('sel');
+  });
+  document.getElementById(`${id}-tc-custom`).classList.add('sel');
+  document.getElementById(`${id}-tc-dot`).style.background = color;
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+/* ═══════════════════════
+   SIZE
+═══════════════════════ */
+function applyPreset(id, w, h, chip) {
+  document.getElementById(`${id}-w`).value = w;
+  document.getElementById(`${id}-h`).value = h;
+  document.getElementById(`${id}-presets`).querySelectorAll('.preset-chip').forEach(c => c.classList.remove('sel'));
+  chip.classList.add('sel');
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function updateFontLabel(id) {
+  const val = document.getElementById(`${id}-font-size`).value;
+  document.getElementById(`${id}-font-label`).textContent = val + 'px';
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function updateLS(id) {
+  const val = parseInt(document.getElementById(`${id}-ls`).value);
+  state[id].letterSpacing = val;
+  document.getElementById(`${id}-ls-label`).textContent = (val >= 0 ? '+' : '') + val + '%';
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+function updateLH(id) {
+  const val = parseInt(document.getElementById(`${id}-lh`).value);
+  state[id].lineHeight = val;
+  document.getElementById(`${id}-lh-label`).textContent = (val / 100).toFixed(1);
+  if (id === 'main') renderMainBanner(); else renderSubBanner();
+}
+
+/* ═══════════════════════
+   CANVAS
+═══════════════════════ */
+function wrapText(ctx, text, cx, cy, maxW, lh) {
+  const lines = [];
+  for (const para of text.split('\n')) {
+    if (!para) { lines.push(''); continue; }
+    let line = '';
+    for (const ch of para) {
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = ch; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+  }
+  const totalH = lines.length * lh;
+  let y = cy - totalH / 2 + lh / 2;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  lines.forEach(l => { if (l) ctx.fillText(l, cx, y); y += lh; });
+  return lines.length;
+}
+
+function drawBanner(canvasId, config) {
+  const canvas = document.getElementById(canvasId);
+  const W = config.w, H = config.h;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  if (config.customBg) {
+    ctx.fillStyle = config.customBg;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const thm = THEMES[config.theme];
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, thm.g[0]);
+    grad.addColorStop(1, thm.g[1]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  const fs = config.fontSize;
+  const lh = fs * ((config.lineHeight ?? 150) / 100);
+  const lsPx = ((config.letterSpacing ?? -3) / 100) * fs;
+  let textY = H / 2;
+  let drawText = config.text;
+
+  // 이모지: 텍스트 위
+  if (config.emoji && config.emojiPos === 'above') {
+    const emojiSize = Math.min(Math.floor(H * 0.20), Math.floor(fs * 1.8), 90);
+    ctx.font = `${emojiSize}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    ctx.fillText(config.emoji, W / 2, H * 0.28);
+    textY = H * 0.65;
+  }
+
+  // 이모지: 텍스트 앞 (인라인)
+  if (config.emoji && config.emojiPos === 'before') {
+    drawText = config.emoji + '  ' + config.text;
+  }
+
+  // 텍스트
+  ctx.shadowColor = 'rgba(0,0,0,0.22)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = config.textColor;
+  ctx.font = `800 ${fs}px "Pretendard", sans-serif`;
+  if (ctx.letterSpacing !== undefined) ctx.letterSpacing = `${lsPx.toFixed(1)}px`;
+  wrapText(ctx, drawText, W / 2, textY, W * 0.84, lh);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+}
+
+function renderMainBanner() {
+  drawBanner('main-canvas', {
+    w: parseInt(document.getElementById('main-w').value) || 1200,
+    h: parseInt(document.getElementById('main-h').value) || 480,
+    theme: state.main.theme, customBg: state.main.customBg,
+    textColor: state.main.textColor,
+    fontSize: parseInt(document.getElementById('main-font-size').value),
+    text: document.getElementById('main-copy-text').value || '메인 카피를 입력하세요',
+    emoji: state.main.emoji, emojiPos: state.main.emojiPos,
+    letterSpacing: state.main.letterSpacing, lineHeight: state.main.lineHeight,
+  });
+}
+
+function renderSubBanner() {
+  drawBanner('sub-canvas', {
+    w: parseInt(document.getElementById('sub-w').value) || 1200,
+    h: parseInt(document.getElementById('sub-h').value) || 280,
+    theme: state.sub.theme, customBg: state.sub.customBg,
+    textColor: state.sub.textColor,
+    fontSize: parseInt(document.getElementById('sub-font-size').value),
+    text: document.getElementById('sub-copy-text').value || '서브 카피를 입력하세요',
+    emoji: state.sub.emoji, emojiPos: state.sub.emojiPos,
+    letterSpacing: state.sub.letterSpacing, lineHeight: state.sub.lineHeight,
+  });
+}
+
+/* ═══════════════════════
+   DOWNLOAD
+═══════════════════════ */
+function downloadCanvas(canvasId, filename) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas.width) { toast('먼저 미리보기를 업데이트하세요.'); return; }
+  const link = document.createElement('a');
+  link.download = filename + '.jpg';
+  link.href = canvas.toDataURL('image/jpeg', 0.93);
+  link.click();
+  toast('✅ JPG 다운로드 완료!');
+}
+
+/* ═══════════════════════
+   TEXT COPY
+═══════════════════════ */
+function getStepText() {
+  return `✅ Step 1. ${document.getElementById('step1').value}\n✅ Step 2. ${document.getElementById('step2').value}\n✅ Step 3. ${document.getElementById('step3').value}`;
+}
+function getBenefitText() {
+  return `① ${document.getElementById('b1').value}\n② ${document.getElementById('b2').value}\n③ ${document.getElementById('b3').value}`;
+}
+function copySteps()    { navigator.clipboard.writeText(getStepText()).then(() => toast('📋 스텝 텍스트가 복사되었습니다!')); }
+function copyBenefits() { navigator.clipboard.writeText(getBenefitText()).then(() => toast('📋 핵심 혜택 텍스트가 복사되었습니다!')); }
+
+function togglePreview(boxId, textFn) {
+  const box = document.getElementById(boxId);
+  box.textContent = textFn();
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+
+/* ═══════════════════════
+   NOTICE TEMPLATE
+═══════════════════════ */
+function generateNotice() {
+  const v = id => document.getElementById(id).value;
+  const giftALine = v('tpl-gift-a-desc') ? `[${v('tpl-gift-a')||'선물 A'}]: ${v('tpl-gift-a-desc')}` : `[${v('tpl-gift-a')||'선물 A'}]`;
+  const giftBLine = v('tpl-gift-b-desc') ? `[${v('tpl-gift-b')||'선물 B'}]: ${v('tpl-gift-b-desc')}` : `[${v('tpl-gift-b')||'선물 B'}]`;
+
+  const text =
+`제목: ${v('tpl-title')}
+
+안녕하세요, 메이커 ${v('tpl-maker')||'[이름/팀명]'}입니다!
+
+${v('tpl-intro')}
+
+지금 알림신청을 하신 후, 아래 링크를 통해 정보를 남겨주세요!
+
+─────────────────────────
+🎁 참여 혜택
+─────────────────────────
+  1. ${giftALine}
+  2. ${giftBLine}
+  3. [커뮤니티]: ${v('tpl-community')}
+
+─────────────────────────
+📋 참여 방법
+─────────────────────────
+  1. ${v('tpl-step1')}
+  2. ${v('tpl-step2')}
+  3. ${v('tpl-step3')}
+
+👉 구글폼 링크: ${v('tpl-gform')||'[구글폼 링크를 여기에 삽입하세요]'}
+
+─────────────────────────
+${v('tpl-closing')}`;
+
+  const out = document.getElementById('notice-output');
+  out.textContent = text;
+  out.style.display = 'block';
+  toast('✅ 공지글이 생성되었습니다!');
+}
+
+function copyNotice() {
+  const out = document.getElementById('notice-output');
+  if (!out.textContent || out.style.display === 'none') generateNotice();
+  navigator.clipboard.writeText(out.textContent).then(() => toast('📋 공지글 전체가 복사되었습니다!'));
+}
+
+function resetNotice() {
+  if (!confirm('입력 내용을 초기화하시겠습니까?')) return;
+  document.getElementById('tpl-title').value = '[이벤트] 오픈예정 알림신청만 해도 OOO를 드립니다';
+  ['tpl-maker','tpl-project','tpl-gift-a','tpl-gift-a-desc','tpl-gift-b','tpl-gift-b-desc','tpl-gform'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('tpl-intro').value = '본 펀딩이 시작되기 전, 저희 프로젝트를 응원해주시는 분들을 위해 알림신청 이벤트를 준비했습니다.';
+  document.getElementById('tpl-community').value = "저자와 직접 소통하는 '시크릿 오픈채팅방' 초대권 + 웨비나 참여권";
+  document.getElementById('tpl-step1').value = '현재 페이지 상단의 [알림신청] 버튼을 누른다.';
+  document.getElementById('tpl-step2').value = '아래 [구글폼 링크]를 클릭해 정보를 입력한다.';
+  document.getElementById('tpl-step3').value = '폼 제출 완료 후 나오는 [오픈채팅방 주소]로 입장한다.';
+  document.getElementById('tpl-closing').value = '많은 관심과 응원 부탁드립니다 ✨';
+  document.getElementById('notice-output').style.display = 'none';
+  toast('↩ 초기화 완료');
+}
+
+function copyField(id) {
+  const val = document.getElementById(id).value;
+  if (!val) { toast('링크를 먼저 입력하세요.'); return; }
+  navigator.clipboard.writeText(val).then(() => toast('📋 링크가 복사되었습니다!'));
+}
+
+/* ═══════════════════════
+   TOAST
+═══════════════════════ */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
